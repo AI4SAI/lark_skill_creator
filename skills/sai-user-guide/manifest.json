@@ -90,12 +90,12 @@
     "references/handbook/df8c6d77197060d17cc2d0d2/index.md": "bf4f1a73780e3d6c20cb0e21baf27705167a1b9ebde33aadc55e699fc51f336d",
     "references/handbook/ebba2f16f1ab67424d3750bf/index.md": "b5b13692a5d220fc689b311fad3c468afaa18a9284a12ca2591529cd57ecaa1d",
     "references/handbook/f1d4bd8bb10f1064716136f5/assets/c94dd131364e6f3ec34834de3edb9e9663387d5374eaf939bd94c70369c99888.png": "c06e1cbc3d16f4ba0000944b4ff2f3de8f8542aa9b1c3d6d37ac8a8f93b9eb06",
-    "references/handbook/f1d4bd8bb10f1064716136f5/index.md": "1da5d1aac67c40bcd8633706ea05019b7ea5c97e75bec1aca2d1772717ba4d07",
-    "references/handbook/index.md": "afcd84be60e0426f98af645472754f662f3ba3e60537b25868773c32294c6c65",
-    "references/manifest.json": "ec10b1e1bf2c889970f5d20ecd2316457f31cb2cc7434ab5fc49abae723e2a0e",
+    "references/handbook/f1d4bd8bb10f1064716136f5/index.md": "8384d9d5ef04ee70dc8fcdd6c6b688e5e87421d443dcb7303d2681d59827dffe",
+    "references/handbook/index.md": "630f14366f10e07f7a95cb92ee4c27d426f56470207256f036eb74c46fc7000a",
+    "references/manifest.json": "ec840563afa984dac37adfb9e1b42e5063468a81ab5618dcf4a80502ea1aad50",
     "references/pilot.md": "5aac044ed743b4647c911d3a5ed4cf0a48bb7efce1e56138e1e7823b598e19fa",
     "references/platform.md": "6140ecef3fcccf6d775708f02e568402b96a51919d730e5cccec5d7240b15cc2",
-    "references/software.md": "ec57570c5ddb51978b3e44d8519beaf7f5f2125fcc124dc666839e96e713c248",
+    "references/software.md": "305bc32fcffd4157d5e53b2353b0dbddd60b379b2967291c9494b44aaeb38c23",
     "references/storage.md": "10ce24d40a8bee529f518c7b6fb595e2cdc034925fc1123be61f026fce5b1e62",
     "references/tools.md": "4841366e901b4ad0d2467a1c45e0da0686e141434b3df2a9efabcda171c00a33"
   }

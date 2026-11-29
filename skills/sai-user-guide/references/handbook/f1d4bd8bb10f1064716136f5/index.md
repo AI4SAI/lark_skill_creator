@@ -21,6 +21,19 @@ module purge                 # 卸载所有已加载模块
 
 `module purge` 只处理 Modules 管理的环境。已激活的 Conda 环境需另行 `conda deactivate`。
 
+### 多卡通信怎么选 NCCL？
+
+在 SAI 主站用 V100 跑需要 NCCL 的多卡程序，优先用 [NCCL-SAI](https://github.com/AI4SAI/nccl-sai)。16V100 节点上的 GPU 每四张组成一组 NVLink。跨组通信时，原版 NCCL 有时会选到分属不同子网的 InfiniBand 端口，两端连不上，连单机作业也可能卡住或超时。站点版会按实际的 GPU 和网络拓扑选路。
+
+用主站的 GPU VASP 模板，照常提交就行。自己装的 PyTorch 或容器镜像可能优先用自带的 NCCL。先用 `module avail nccl` 找与环境所需的 NCCL 和 CUDA 版本匹配的站点模块。下面以 NCCL 2.29.3、CUDA 12.9 为例，把这两行放在作业脚本里，激活环境之后、启动 `torchrun` 之前。
+
+``` bash
+module load nccl/2.29.3-sai-cuda12.9
+export LD_PRELOAD="${NCCL_ROOT}/lib/libnccl.so.2${LD_PRELOAD:+:$LD_PRELOAD}"
+```
+
+想确认训练用的是哪一份？在计算节点上，把 `PID` 换成正在做多卡通信的训练进程号，运行 `grep -m1 libnccl.so /proc/PID/maps` 看实际路径。它应该指向站点版的安装目录。用容器时，这个目录也要在容器内可见。
+
 ### Conda
 
 单机用户熟悉的环境管理方案，主要用于与Python有关的环境管理
