@@ -18,7 +18,7 @@
 - [登录超算](891ee584b71ab6f7b0d6d62d/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/XDK8wAeomiHdH1kFT11c6NsenYf) · 修订 1518
 - [数据传输](2145e4dfd26ad7d6fd4a40fc/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/YUK3w884Vibfzyk3gdZcSTkungh) · 修订 277
 - [存储空间](440de28fe59b369e89df5e1c/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/CYWxwrFPuin9AIk27W7c18ADnSf) · 修订 143+purchase@144
-- [软件环境](f1d4bd8bb10f1064716136f5/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/XEHTw8Y9bidBD6klGh5cuZvbnQb) · 修订 1939
+- [软件环境](f1d4bd8bb10f1064716136f5/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/XEHTw8Y9bidBD6klGh5cuZvbnQb) · 修订 1940
 - [任务提交和管理](263082edffdfc401aebd0e23/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/ZmkawnhNZicpxAkuwh4cNSWGnpc) · 修订 5106
 - [常见软件用法](79cb0136e1e12aa366de27e1/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/NgQVwbVndictZqkG9UncfoItnxf) · 修订 1615
 - [性能调优✨✨✨](1ff92c0337e3d406c61a8e77/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/NVfBwF7d2ijPPykuq6ScDb3RnVi) · 修订 383
