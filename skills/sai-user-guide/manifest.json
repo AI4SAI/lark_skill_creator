@@ -1,14 +1,14 @@
 {
   "kind": "sai-user-skill/v1",
   "name": "sai-user-guide",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "files": {
-    "SKILL.md": "231a10c2a8a03b275cde6e2a2ec3893dd3714ba88d0f0ac29ce50b8248b3e547",
+    "SKILL.md": "6083e1ec204e30f978724b48e6fbd0da1e4a76eef3872982c69fd012533cd738",
     "references/access.md": "d35202a5db575b0b522d4cbc5a234974ec8da4413d88a75a92e72747be1b79e2",
     "references/billing.md": "54afd2b09c9e814829d47ad13c1f6f0b6f3a030148b039e2c83e384763ead802",
     "references/collaboration.md": "b13166dc098b49a0efc021ae2f62dc96e00e91386977e8a6330324b92a36c127",
     "references/community.md": "f394c88f569a53b8faaa208bb93464fa8a46b4d448725a0ec2747af091c015fb",
-    "references/compute.md": "426cfaedb55cdecf97986ee2fd63def1c41efbb555a6776bb69ab48ca6ae01f8",
+    "references/compute.md": "3f658b6776b78c907651fa6da6b30bc7395d11da056b0d7f043247a65c7609d3",
     "references/handbook/048acb9654a77da0594d4cac/index.md": "dba2f9851a68dec735531173c729a23cd0322e952a8187732300e0de016464f6",
     "references/handbook/10e455cfa1c14a90040e58a5/assets/44a07b10229fab224f39443faba90a86d401b415155459f3c053273fb287002b.png": "da299cd7cff6ae6c4f9e3a553c4dd880128775162899f5a910cff164a765c85b",
     "references/handbook/10e455cfa1c14a90040e58a5/assets/913e2fa44704e7d20a5c2f99945b127a47122f6cc897328c940ce667137fd44a.png": "fde2db3889d185b1e1095be4a0d40e4e680aed7cd729388d268190b3825557be",
@@ -54,7 +54,7 @@
     "references/handbook/79cb0136e1e12aa366de27e1/assets/e1efb702c4f0799e9bb58784b3ab54cf010ca298b99687678e6951cf2c7fb38d.png": "36a1aa0f7ad1b5a0767e28340612c1efeff2fe22aeb4e48a547ef7b836aa5fbe",
     "references/handbook/79cb0136e1e12aa366de27e1/assets/e39d182d36baf477584a760458674a811a2c9a74db5f2c88a8fd7ceb63025d66.png": "fc6ef5ac27bdcea3ecc770f18ef5bd0b308da66aa4c11c0f235168408f339430",
     "references/handbook/79cb0136e1e12aa366de27e1/index.md": "9825a2c2dab14a2732a7c5c2bbd8b8741351b88d9de893ad4d9b3c3e36312c6b",
-    "references/handbook/7d583b3babea8f243329f3c7/index.md": "e12c0d4b2a90f42a1b873202dcea78a4d930b1795a53b2f8e591231dbacc91eb",
+    "references/handbook/7d583b3babea8f243329f3c7/index.md": "07f0678e4de96a1957b7ededeb010092a5d0701ac5d72cd88a524910ad512b3c",
     "references/handbook/891ee584b71ab6f7b0d6d62d/assets/179b0b90ad5445a005d5319fb8586d0ca1de02e0dbdaefec04dab3651dce650a.jpeg": "1805662ecd352e948120effea7727411f2e494e61617bbf61d26aed151ed8c46",
     "references/handbook/891ee584b71ab6f7b0d6d62d/assets/2d17d72ae403701af3d1efb9b10c76944972880e69e6c8477f794b4f8b778e1a.jpeg": "a4cf3ff727014e755688b64478c49c5af7cf2f7909c58cc60ad7bd466539c8c6",
     "references/handbook/891ee584b71ab6f7b0d6d62d/assets/306d14725f49b11407ccfe18c85427a2efa4f13551dfc5718e9b7d379c6f04ec.png": "b1903364323b8cb3ab52e3cfaed6cabaa2418d4b5937d255306a9abc76036289",
@@ -88,15 +88,16 @@
     "references/handbook/df8c6d77197060d17cc2d0d2/assets/4f1db8321a0b9c5d89e0f48fa679150b2851b48ac45c501e7c05a0cabff3fa6c.png": "e322d191ff13d62f4c67df9a0c316886f8d2b41bb0fca7c3e0fbdb17d1de8f93",
     "references/handbook/df8c6d77197060d17cc2d0d2/assets/e7f806ada6b05a89087fe91b21eb1e6de930ca4554a24141fa97be7880829439.png": "33ebff63c836ba6e49778ca74d65e1e20620b6b69b516136845cba20083037b0",
     "references/handbook/df8c6d77197060d17cc2d0d2/index.md": "bf4f1a73780e3d6c20cb0e21baf27705167a1b9ebde33aadc55e699fc51f336d",
+    "references/handbook/e3084e545ea996326bbe0f08/index.md": "e4a12327922ae9e8a7de6594328b55209b6b2d28b65f79504ea29a0cca2d89b6",
     "references/handbook/ebba2f16f1ab67424d3750bf/index.md": "b5b13692a5d220fc689b311fad3c468afaa18a9284a12ca2591529cd57ecaa1d",
     "references/handbook/f1d4bd8bb10f1064716136f5/assets/c94dd131364e6f3ec34834de3edb9e9663387d5374eaf939bd94c70369c99888.png": "c06e1cbc3d16f4ba0000944b4ff2f3de8f8542aa9b1c3d6d37ac8a8f93b9eb06",
     "references/handbook/f1d4bd8bb10f1064716136f5/index.md": "8384d9d5ef04ee70dc8fcdd6c6b688e5e87421d443dcb7303d2681d59827dffe",
-    "references/handbook/index.md": "630f14366f10e07f7a95cb92ee4c27d426f56470207256f036eb74c46fc7000a",
-    "references/manifest.json": "ec840563afa984dac37adfb9e1b42e5063468a81ab5618dcf4a80502ea1aad50",
+    "references/handbook/index.md": "394ceee39709d443952ee17c9e362a2f87e5f73305c500585190931c2fb360a7",
+    "references/manifest.json": "d66f029e51dab75d85e310aae4fcdaafd6aee887bcdf848100c12561e94438d4",
     "references/pilot.md": "5aac044ed743b4647c911d3a5ed4cf0a48bb7efce1e56138e1e7823b598e19fa",
     "references/platform.md": "6140ecef3fcccf6d775708f02e568402b96a51919d730e5cccec5d7240b15cc2",
     "references/software.md": "305bc32fcffd4157d5e53b2353b0dbddd60b379b2967291c9494b44aaeb38c23",
     "references/storage.md": "10ce24d40a8bee529f518c7b6fb595e2cdc034925fc1123be61f026fce5b1e62",
-    "references/tools.md": "4841366e901b4ad0d2467a1c45e0da0686e141434b3df2a9efabcda171c00a33"
+    "references/tools.md": "10b9b3f7710039484040ad9fce48a19afd223c58933bf0ba1fdab00d6e3ab566"
   }
 }

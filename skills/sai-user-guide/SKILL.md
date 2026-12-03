@@ -2,7 +2,7 @@
 name: sai-user-guide
 description: 使用 SAI 科研计算平台时的统一指引，涵盖控制台、账号与团队、存储、任务与费用、Pilot 科研工作台及 BBS 社区。用于选择产品、解释规则、开展已授权的操作和排查使用问题。
 metadata:
-  version: "0.4.4"
+  version: "0.4.5"
 ---
 
 # SAI
@@ -21,6 +21,7 @@ metadata:
 | 查经验、提问、回答、分享成果，向社区求助 | [SAI BBS](references/community.md) |
 | 选择按量、随心算或合同组合，查费用、Credit 和激励 | [费用与服务](references/billing.md) |
 | 让当前 Agent 实际操作 SAI | [工具使用](references/tools.md) |
+| 核对 Agent 在集群上的运行、落盘、临时空间与分区规范 | [Agent 超算运行规范](references/handbook/e3084e545ea996326bbe0f08/index.md) |
 
 价格、站点资源、权限、额度、余额和任务状态通过可用工具查询。手册中的示例用于说明规则。查询失败时说明哪些信息尚未取得。
 

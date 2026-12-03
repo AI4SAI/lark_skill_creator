@@ -14,7 +14,7 @@
 - [问题反馈](c62336b8dd845c2de07d2bf9/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/S4ufwag6PiHoajkIPaVceqKNnbb) · 修订 8
 - [SAI用户特殊注意事项汇总](9710beee666fce2a16739dc0/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/RnOnwxCOiiyQQWkIVoUcLcUlnCe) · 修订 270
 - [快速开始](10e455cfa1c14a90040e58a5/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/JEdOwsjbdirwA3kTDW0cBwQWnVe) · 修订 2557
-- [SAI硬件资源](7d583b3babea8f243329f3c7/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/LleawhoLoisgSTkLuejcJ6vFnLb) · 修订 2578
+- [SAI硬件资源](7d583b3babea8f243329f3c7/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/LleawhoLoisgSTkLuejcJ6vFnLb) · 修订 2585
 - [登录超算](891ee584b71ab6f7b0d6d62d/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/XDK8wAeomiHdH1kFT11c6NsenYf) · 修订 1518
 - [数据传输](2145e4dfd26ad7d6fd4a40fc/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/YUK3w884Vibfzyk3gdZcSTkungh) · 修订 277
 - [存储空间](440de28fe59b369e89df5e1c/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/CYWxwrFPuin9AIk27W7c18ADnSf) · 修订 143+purchase@144
@@ -25,3 +25,4 @@
 - [FAQ](b0585e709557547e77b329b0/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/RsCPw4eUeieHPekYMkCc7A6KnHg) · 修订 851+purchase@855+default-account@856+billing@857
 
 - [SAI Pilot 专项问答](048acb9654a77da0594d4cac/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/OJHiwYrNmifC4YkF5SocPZm8ncb) · 修订 243
+- [Agent 超算运行规范](e3084e545ea996326bbe0f08/index.md) · [飞书原文](https://vcnn7siwx4yx.feishu.cn/wiki/On0nwESaKiRLpSkYeOEcHxaTnoc) · 修订 8
