@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-11-11T23:10:42.250653+00:00",
+  "fetched_at": "2026-12-03T06:41:43.194258+00:00",
   "source": "Published SAI guide and handbook",
   "documents": [
     {
@@ -160,12 +160,12 @@
       "doc_id": "Kq2mdVWMnoudj1xExCncCvGonrc",
       "title": "SAI硬件资源",
       "url": "https://vcnn7siwx4yx.feishu.cn/wiki/LleawhoLoisgSTkLuejcJ6vFnLb",
-      "revision": 2578,
+      "revision": 2585,
       "sharing": "anyone_readable",
       "status": "fetched",
       "file": "handbook/7d583b3babea8f243329f3c7/index.md",
-      "characters": 9598,
-      "sha256": "e12c0d4b2a90f42a1b873202dcea78a4d930b1795a53b2f8e591231dbacc91eb"
+      "characters": 9758,
+      "sha256": "07f0678e4de96a1957b7ededeb010092a5d0701ac5d72cd88a524910ad512b3c"
     },
     {
       "doc_id": "P07CdkkEaoRBzKxdydZc9Gmzndf",
@@ -291,8 +291,8 @@
     {
       "doc_id": "sai-user-guide:access.md",
       "title": "账号与连接",
-      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/416d50fa6d254e937412f5e1625892d104670dad/skills/sai-user-guide/references/access.md",
-      "revision": "416d50fa6d254e937412f5e1625892d104670dad",
+      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.5/skills/sai-user-guide/references/access.md",
+      "revision": "sai-user-guide-v0.4.5",
       "sharing": "anyone_readable",
       "status": "fetched",
       "file": "access.md",
@@ -302,8 +302,8 @@
     {
       "doc_id": "sai-user-guide:billing.md",
       "title": "费用与服务",
-      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.4/skills/sai-user-guide/references/billing.md",
-      "revision": "sai-user-guide-v0.4.4",
+      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.5/skills/sai-user-guide/references/billing.md",
+      "revision": "sai-user-guide-v0.4.5",
       "sharing": "anyone_readable",
       "status": "fetched",
       "file": "billing.md",
@@ -313,8 +313,8 @@
     {
       "doc_id": "sai-user-guide:collaboration.md",
       "title": "团队协作",
-      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.4/skills/sai-user-guide/references/collaboration.md",
-      "revision": "sai-user-guide-v0.4.4",
+      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.5/skills/sai-user-guide/references/collaboration.md",
+      "revision": "sai-user-guide-v0.4.5",
       "sharing": "anyone_readable",
       "status": "fetched",
       "file": "collaboration.md",
@@ -324,8 +324,8 @@
     {
       "doc_id": "sai-user-guide:community.md",
       "title": "SAI BBS",
-      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.4/skills/sai-user-guide/references/community.md",
-      "revision": "sai-user-guide-v0.4.4",
+      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.5/skills/sai-user-guide/references/community.md",
+      "revision": "sai-user-guide-v0.4.5",
       "sharing": "anyone_readable",
       "status": "fetched",
       "file": "community.md",
@@ -335,19 +335,19 @@
     {
       "doc_id": "sai-user-guide:compute.md",
       "title": "计算任务",
-      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.4/skills/sai-user-guide/references/compute.md",
-      "revision": "sai-user-guide-v0.4.4",
+      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.5/skills/sai-user-guide/references/compute.md",
+      "revision": "sai-user-guide-v0.4.5",
       "sharing": "anyone_readable",
       "status": "fetched",
       "file": "compute.md",
-      "characters": 1477,
-      "sha256": "426cfaedb55cdecf97986ee2fd63def1c41efbb555a6776bb69ab48ca6ae01f8"
+      "characters": 1628,
+      "sha256": "3f658b6776b78c907651fa6da6b30bc7395d11da056b0d7f043247a65c7609d3"
     },
     {
       "doc_id": "sai-user-guide:pilot.md",
       "title": "SAI Pilot · 赛先生领航员",
-      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.4/skills/sai-user-guide/references/pilot.md",
-      "revision": "sai-user-guide-v0.4.4",
+      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.5/skills/sai-user-guide/references/pilot.md",
+      "revision": "sai-user-guide-v0.4.5",
       "sharing": "anyone_readable",
       "status": "fetched",
       "file": "pilot.md",
@@ -357,8 +357,8 @@
     {
       "doc_id": "sai-user-guide:platform.md",
       "title": "选择入口",
-      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.4/skills/sai-user-guide/references/platform.md",
-      "revision": "sai-user-guide-v0.4.4",
+      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.5/skills/sai-user-guide/references/platform.md",
+      "revision": "sai-user-guide-v0.4.5",
       "sharing": "anyone_readable",
       "status": "fetched",
       "file": "platform.md",
@@ -368,8 +368,8 @@
     {
       "doc_id": "sai-user-guide:software.md",
       "title": "软件与性能",
-      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/fb9386d0cfae2841b4b95e475557bd7ebb7359ef/skills/sai-user-guide/references/software.md",
-      "revision": "fb9386d0cfae2841b4b95e475557bd7ebb7359ef",
+      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.5/skills/sai-user-guide/references/software.md",
+      "revision": "sai-user-guide-v0.4.5",
       "sharing": "anyone_readable",
       "status": "fetched",
       "file": "software.md",
@@ -379,8 +379,8 @@
     {
       "doc_id": "sai-user-guide:storage.md",
       "title": "存储与数据",
-      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.4/skills/sai-user-guide/references/storage.md",
-      "revision": "sai-user-guide-v0.4.4",
+      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.5/skills/sai-user-guide/references/storage.md",
+      "revision": "sai-user-guide-v0.4.5",
       "sharing": "anyone_readable",
       "status": "fetched",
       "file": "storage.md",
@@ -390,13 +390,13 @@
     {
       "doc_id": "sai-user-guide:tools.md",
       "title": "让 Agent 操作 SAI",
-      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.4/skills/sai-user-guide/references/tools.md",
-      "revision": "sai-user-guide-v0.4.4",
+      "url": "https://github.com/AI4SAI/lark_skill_creator/blob/sai-user-guide-v0.4.5/skills/sai-user-guide/references/tools.md",
+      "revision": "sai-user-guide-v0.4.5",
       "sharing": "anyone_readable",
       "status": "fetched",
       "file": "tools.md",
-      "characters": 1182,
-      "sha256": "4841366e901b4ad0d2467a1c45e0da0686e141434b3df2a9efabcda171c00a33"
+      "characters": 1320,
+      "sha256": "10b9b3f7710039484040ad9fce48a19afd223c58933bf0ba1fdab00d6e3ab566"
     },
     {
       "doc_id": "RHWsdNJjCoJX3kxHxzNc16dFnod",
@@ -408,6 +408,17 @@
       "file": "handbook/048acb9654a77da0594d4cac/index.md",
       "characters": 1372,
       "sha256": "dba2f9851a68dec735531173c729a23cd0322e952a8187732300e0de016464f6"
+    },
+    {
+      "doc_id": "ZRosd6EcqojvFyxlkb3ccCj4nsd",
+      "title": "Agent 超算运行规范",
+      "url": "https://vcnn7siwx4yx.feishu.cn/wiki/On0nwESaKiRLpSkYeOEcHxaTnoc",
+      "revision": 8,
+      "sharing": "anyone_readable",
+      "status": "fetched",
+      "file": "handbook/e3084e545ea996326bbe0f08/index.md",
+      "characters": 920,
+      "sha256": "e4a12327922ae9e8a7de6594328b55209b6b2d28b65f79504ea29a0cca2d89b6"
     }
   ],
   "includes": [
@@ -424,7 +435,7 @@
     {
       "document_token": "Y0sddTeCxouM8wxyQTMcM86Jnlh",
       "block_id": "QagOdTbmwsOF1VbYWhDc5ekInmd",
-      "revision": 851
+      "revision": 857
     },
     {
       "document_token": "Y0sddTeCxouM8wxyQTMcM86Jnlh",
