@@ -79,6 +79,7 @@ class NativeUnmanagedTests(unittest.TestCase):
         result = self.command("--dry-run", **kwargs)
         self.assertEqual(result["code"], "UNMANAGED_EXISTING", result)
         self.assertEqual(result["recovery"], "archive-and-install")
+        self.assertEqual(result["version"], "1.0.0")
         self.assertRegex(result["plan_sha256"], "^[a-f0-9]{64}$")
         return result["plan_sha256"]
 

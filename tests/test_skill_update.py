@@ -115,6 +115,7 @@ class SkillUpdateTests(unittest.TestCase):
     def test_official_mirror_is_transport_only_and_keeps_release_identity(self):
         before = self.refresh()
         self.assertEqual(before["source"], "github")
+        self.assertTrue(before["latest_confirmed"])
         self.assertFalse(any(url.startswith(skill_update.OFFICIAL_MIRROR) for url in self.calls))
         self.publish("1.1.0", "Mirrored release")
         deadlines = {}
@@ -125,6 +126,8 @@ class SkillUpdateTests(unittest.TestCase):
 
         result = update(self.store, require_index=True, fetch=fetch)
         self.assertEqual(result["source"], "sai")
+        self.assertFalse(result["latest_confirmed"])
+        self.assertEqual(result["fallback"], {"stage": "release", "code": "DOWNLOAD_FAILED"})
         self.assertEqual(result["release"], "https://github.com/AI4SAI/lark_skill_creator/releases/tag/sai-user-guide-v1.1.0")
         self.assertEqual(result["sha256"], self.digest)
         self.assertGreater(deadlines[skill_update.OFFICIAL_MIRROR + "release.json"]
@@ -132,6 +135,75 @@ class SkillUpdateTests(unittest.TestCase):
         receipt = json.loads((Path(result["path"]).parent / "release.json").read_text())
         self.assertNotIn("source", receipt)
         self.assertEqual(current(self.store)["update"]["source"], "sai")
+        self.assertFalse(current(self.store)["update"]["latest_confirmed"])
+
+    def test_old_mirror_is_available_but_cannot_confirm_the_latest_release(self):
+        before = self.refresh()
+        result = update(self.store, require_index=True, fetch=self.mirror_fetch)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["state"], "current")
+        self.assertFalse(result["updated"])
+        self.assertFalse(result["latest_confirmed"])
+        self.assertEqual(current(self.store)["update"]["fallback"], result["fallback"])
+        self.assertEqual(self.installed()["path"], before["path"])
+        self.publish("1.1.0", "Later official release")
+        recovered = self.refresh()
+        self.assertTrue(recovered["latest_confirmed"])
+        self.assertNotIn("fallback", current(self.store)["update"])
+        self.assertEqual(self.installed()["version"], "1.1.0")
+
+    def test_checksum_failure_does_not_forget_the_known_latest_version(self):
+        old = self.refresh()
+        before = snapshot(Path(old["path"]))
+        self.publish("1.1.0", "Later official release")
+
+        def fetch(url, limit, deadline):
+            if url.endswith(".sha256"):
+                raise UpdateError("DOWNLOAD_FAILED", "Secret-bearing upstream detail must not be saved",
+                                  failure_code="HTTP_503")
+            if url == skill_update.OFFICIAL_MIRROR + "release.json":
+                return json.dumps({"name": "sai-user-guide", "version": "1.0.0", "sha256": old["sha256"],
+                    "release": old["release"], "archive": "sai-user-guide-v1.0.0.zip"}).encode()
+            return self.fetch(url, limit, deadline)
+
+        with self.assertRaises(UpdateError) as error:
+            update(self.store, require_index=True, fetch=fetch)
+        self.assertEqual(error.exception.code, "VERSION_CONFLICT")
+        self.assert_old(before)
+        failed = json.loads((self.store / "status.json").read_text())
+        self.assertTrue(failed["latest_confirmed"])
+        self.assertEqual((failed["version"], failed["latest_version"]), ("1.0.0", "1.1.0"))
+        self.assertEqual(current(self.store)["update"]["latest_version"], "1.1.0")
+
+        for fault, code in (("checksum", "CHECKSUM_MISMATCH"), ("mirror", "INVALID_RELEASE")):
+            def malformed(url, limit, deadline):
+                if fault == "checksum" and url.endswith(".sha256"):
+                    return b"\xff"
+                if fault == "mirror" and url == skill_update.OFFICIAL_MIRROR + "release.json":
+                    return b"{"
+                return fetch(url, limit, deadline)
+
+            with self.subTest(fault=fault):
+                with self.assertRaises(UpdateError) as error:
+                    update(self.store, require_index=True, fetch=malformed)
+                self.assertEqual(error.exception.code, code)
+                self.assert_old(before)
+                failed = json.loads((self.store / "status.json").read_text())
+                self.assertTrue(failed["latest_confirmed"])
+                self.assertEqual((failed["version"], failed["latest_version"]), ("1.0.0", "1.1.0"))
+
+        def corrected(url, limit, deadline):
+            if url.endswith(".sha256"):
+                raise UpdateError("DOWNLOAD_FAILED", "Private proxy diagnostics", failure_code="HTTP_503")
+            if url.startswith(skill_update.OFFICIAL_MIRROR):
+                return self.mirror_fetch(url, limit, deadline)
+            return self.fetch(url, limit, deadline)
+
+        result = update(self.store, require_index=True, fetch=corrected)
+        self.assertEqual(result["version"], "1.1.0")
+        self.assertTrue(result["latest_confirmed"])
+        self.assertEqual(result["fallback"], {"stage": "checksum", "code": "HTTP_503"})
+        self.assertNotIn("Private", (self.store / "status.json").read_text())
 
     def test_archive_transport_fallback_requires_same_selected_version(self):
         self.refresh()
@@ -144,7 +216,10 @@ class SkillUpdateTests(unittest.TestCase):
                 raise UpdateError("DOWNLOAD_FAILED", "Primary ZIP offline")
             return self.fetch(url, limit, deadline)
 
-        self.assertEqual(update(self.store, require_index=True, fetch=fetch)["source"], "sai")
+        result = update(self.store, require_index=True, fetch=fetch)
+        self.assertEqual(result["source"], "sai")
+        self.assertTrue(result["latest_confirmed"])
+        self.assertEqual(result["fallback"], {"stage": "archive", "code": "DOWNLOAD_FAILED"})
         self.publish("1.2.0", "Next release")
         original = self.mirror_fetch
 
@@ -262,6 +337,8 @@ class SkillUpdateTests(unittest.TestCase):
             with patch.object(skill_update.urllib.request, "build_opener", return_value=LoopbackTransport()):
                 result = update(self.store, require_index=True)
             self.assertEqual(result["source"], "sai")
+            self.assertFalse(result["latest_confirmed"])
+            self.assertEqual(result["fallback"], {"stage": "release", "code": "HTTP_503"})
             self.assertEqual(self.installed()["version"], "1.0.0")
             self.assertEqual(requests, [("HEAD", "/AI4SAI/lark_skill_creator/releases/latest"),
                                         ("GET", "/docs/skills/release.json"), ("GET", "/docs/skills/sai-user-guide-v1.0.0.zip")])
@@ -271,6 +348,7 @@ class SkillUpdateTests(unittest.TestCase):
                 with self.assertRaises(UpdateError) as error:
                     skill_update._fetch(skill_update.OFFICIAL_MIRROR + "release.json", 4096, started + 0.04)
             self.assertEqual(error.exception.code, "DOWNLOAD_FAILED")
+            self.assertEqual(error.exception.details["failure_code"], "TIMEOUT")
             self.assertLess(time.monotonic() - started, 0.3)
         finally:
             server.shutdown(); server.server_close(); thread.join(timeout=5)
@@ -458,6 +536,102 @@ class SkillUpdateTests(unittest.TestCase):
                 child.wait(timeout=5)
             child.stdin.close(); child.stdout.close(); child.stderr.close()
         self.assertFalse(self.refresh()["updated"])
+
+    @unittest.skipIf(os.geteuid() == 0, "User install intentionally refuses root")
+    def test_user_install_refuses_lower_store_than_canonical_or_legacy_copy(self):
+        self.refresh()
+        self.publish("1.1.0", "Newer personal guide")
+        destination = self.home / ".agents/skills"
+        install(self.source, destination)
+        canonical = destination / "sai-user-guide"
+        before = snapshot(canonical)
+        account = types.SimpleNamespace(pw_dir=str(self.home))
+        legacy = self.home / ".codex/skills/sai-user-guide"
+        with patch.object(skill_update.pwd, "getpwuid", return_value=account):
+            for location in (canonical, legacy):
+                if location == legacy:
+                    legacy.parent.mkdir(parents=True)
+                    canonical.rename(legacy)
+                for preview in (True, False):
+                    with self.assertRaises(UpdateError) as error:
+                        install_user(self.store, agent="codex", dry_run=preview)
+                    self.assertEqual(error.exception.code, "OLDER_RELEASE")
+                    self.assertEqual(snapshot(location), before)
+                    self.assertFalse((self.home / ".local/share/sai-skill-backups").exists())
+            self.assertEqual(self.installed()["version"], "1.0.0")
+
+    @unittest.skipIf(os.geteuid() == 0, "User install intentionally refuses root")
+    def test_user_confirmed_version_is_checked_before_any_personal_write(self):
+        self.refresh()
+        account = types.SimpleNamespace(pw_dir=str(self.home))
+        with patch.object(skill_update.pwd, "getpwuid", return_value=account):
+            install_user(self.store, agent="codex")
+            self.publish("1.1.0", "First preview target")
+            self.refresh()
+            plan = install_user(self.store, agent="codex", dry_run=True)
+            before = snapshot(self.home)
+            self.publish("1.2.0", "Different release before confirmation")
+            self.refresh()
+            with self.assertRaises(UpdateError) as error:
+                install_user(self.store, agent="codex", expected_version=plan["version"])
+            self.assertEqual(error.exception.code, "PLAN_CHANGED")
+            self.assertEqual(snapshot(self.home), before)
+            installed = install_user(self.store, agent="codex", expected_version="1.2.0")
+            self.assertEqual((installed["state"], installed["version"]), ("installed", "1.2.0"))
+            self.assertTrue(install_user(self.store, agent="codex")["already_current"])
+
+    @unittest.skipIf(os.geteuid() == 0, "User install intentionally refuses root")
+    def test_user_confirmed_plan_rejects_changed_content_at_the_same_source_version(self):
+        self.refresh()
+        account = types.SimpleNamespace(pw_dir=str(self.home))
+        with patch.object(skill_update.pwd, "getpwuid", return_value=account):
+            install_user(self.store, agent="codex")
+            self.publish("1.1.0", "Previewed source content")
+            self.refresh()
+            plan = install_user(self.store, agent="codex", dry_run=True)
+            digest = plan["plan_sha256"]
+            before = snapshot(self.home)
+            self.publish("1.1.0", "Different content under the same version")
+            replacement = self.root / "replacement-store"
+            update(replacement, require_index=True, fetch=self.fetch)
+            self.store.rename(self.root / "previous-store")
+            replacement.rename(self.store)
+            with self.assertRaises(UpdateError) as error:
+                install_user(self.store, agent="codex", expected_version=plan["version"],
+                             expected_plan_sha256=digest)
+            self.assertEqual(error.exception.code, "PLAN_CHANGED")
+            self.assertEqual(snapshot(self.home), before)
+            refreshed = install_user(self.store, agent="codex", dry_run=True)
+            self.assertEqual(refreshed["version"], plan["version"])
+            self.assertNotEqual(refreshed["plan_sha256"], digest)
+            installed = install_user(self.store, agent="codex", expected_plan_sha256=refreshed["plan_sha256"])
+            self.assertEqual(installed["state"], "installed")
+            self.assertEqual((Path(installed["destination"]) / "references/handbook/manual.md").read_text(),
+                             "Different content under the same version")
+
+    @unittest.skipIf(os.geteuid() == 0, "User install intentionally refuses root")
+    def test_user_confirmed_plan_rejects_personal_copy_updated_by_another_client(self):
+        self.refresh()
+        account = types.SimpleNamespace(pw_dir=str(self.home))
+        with patch.object(skill_update.pwd, "getpwuid", return_value=account):
+            install_user(self.store, agent="codex")
+            self.publish("1.1.0", "New source content")
+            self.refresh()
+            plan = install_user(self.store, agent="codex", dry_run=True)
+            digest = plan["plan_sha256"]
+            installed = install_user(self.store, agent="opencode")
+            before = snapshot(self.home)
+            with self.assertRaises(UpdateError) as error:
+                install_user(self.store, agent="codex", expected_version=plan["version"],
+                             expected_plan_sha256=digest)
+            self.assertEqual(error.exception.code, "PLAN_CHANGED")
+            self.assertEqual(snapshot(self.home), before)
+            self.assertTrue(Path(installed["backup"]).exists())
+            refreshed = install_user(self.store, agent="codex", dry_run=True)
+            self.assertEqual(refreshed["state"], "current")
+            self.assertNotEqual(refreshed["plan_sha256"], digest)
+            self.assertTrue(install_user(self.store, agent="codex",
+                                       expected_plan_sha256=refreshed["plan_sha256"])["already_current"])
 
     @unittest.skipIf(os.geteuid() == 0, "User install intentionally refuses root")
     def test_user_copy_uses_nss_home_preserves_edits_and_previous_inodes(self):

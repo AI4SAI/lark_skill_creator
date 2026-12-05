@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
-from skill_package import NAME, InstallPlanChanged, check, install, open_files, snapshot
+from skill_package import NAME, InstallOlderRelease, InstallPlanChanged, check, install, open_files, snapshot
 from wiki_exporter.bundle import canonical_directory
 from wiki_exporter.lark import ExportError
 
@@ -66,7 +66,7 @@ def _fetch(url, limit, deadline):
     try:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise UpdateError("DOWNLOAD_FAILED", "更新超时，已有版本保留。")
+            raise UpdateError("DOWNLOAD_FAILED", "更新超时，已有版本保留。", failure_code="TIMEOUT")
         with urllib.request.build_opener(_ReleaseRedirect()).open(request, timeout=min(20, remaining)) as response:
             if limit == 0:
                 return response.geturl().encode("utf-8")
@@ -75,7 +75,7 @@ def _fetch(url, limit, deadline):
             data = bytearray()
             while True:
                 if time.monotonic() > deadline:
-                    raise UpdateError("DOWNLOAD_FAILED", "更新超时，已有版本保留。")
+                    raise UpdateError("DOWNLOAD_FAILED", "更新超时，已有版本保留。", failure_code="TIMEOUT")
                 block = response.read1(min(65536, limit + 1 - len(data)))
                 if not block:
                     return bytes(data)
@@ -83,7 +83,11 @@ def _fetch(url, limit, deadline):
                 if len(data) > limit:
                     raise UpdateError("DOWNLOAD_TOO_LARGE", "发行包超过大小限制。")
     except (OSError, urllib.error.URLError, ValueError) as error:
-        raise UpdateError("DOWNLOAD_FAILED", "无法下载正式版本，已有版本保留。") from error
+        reason = getattr(error, "reason", error)
+        failure = (f"HTTP_{error.code}" if isinstance(error, urllib.error.HTTPError)
+                   else "TIMEOUT" if isinstance(reason, TimeoutError)
+                   else "INVALID_RESPONSE" if isinstance(error, ValueError) else "NETWORK_ERROR")
+        raise UpdateError("DOWNLOAD_FAILED", "无法下载正式版本，已有版本保留。", failure_code=failure) from error
 
 
 def _release(repository, name, fetch, deadline):
@@ -91,7 +95,11 @@ def _release(repository, name, fetch, deadline):
         raise UpdateError("INVALID_RELEASE", "发行来源或 Skill 名称无效。")
     # GitHub's native latest-release redirect selects a published, non-prerelease
     # tag without requiring an API token or consuming the shared anonymous quota.
-    release = fetch(f"https://github.com/{repository}/releases/latest", 0, deadline).decode("utf-8")
+    try:
+        release = fetch(f"https://github.com/{repository}/releases/latest", 0, deadline).decode("utf-8")
+    except UpdateError as error:
+        error.details["stage"] = "release"
+        raise
     prefix = f"https://github.com/{repository}/releases/tag/{name}-v"
     version = release.removeprefix(prefix)
     if not release.startswith(prefix) or not VERSION.fullmatch(version):
@@ -99,16 +107,27 @@ def _release(repository, name, fetch, deadline):
     base = f"https://github.com/{repository}/releases/download/{name}-v{version}/{name}.zip"
     result = {"name": name, "version": version, "release": release, "archive": base,
               "checksum": base + ".sha256", "source": "github"}
-    checksum = fetch(result["checksum"], 4096, deadline).decode("ascii").strip()
+    try:
+        checksum = fetch(result["checksum"], 4096, deadline).decode("ascii").strip()
+    except UpdateError as error:
+        error.details.update(stage="checksum", latest_confirmed=True, latest_version=version)
+        raise
+    except UnicodeError as error:
+        raise UpdateError("CHECKSUM_MISMATCH", "发行校验值不一致，已有版本保留。",
+                          latest_confirmed=True, latest_version=version) from error
     match = re.fullmatch(r"([0-9a-f]{64})\s+\*?" + re.escape(name) + r"\.zip", checksum)
     if not match:
-        raise UpdateError("CHECKSUM_MISMATCH", "发行校验值不一致，已有版本保留。")
-    return {**result, "sha256": match[1]}
+        raise UpdateError("CHECKSUM_MISMATCH", "发行校验值不一致，已有版本保留。",
+                          latest_confirmed=True, latest_version=version)
+    return {**result, "sha256": match[1], "latest_confirmed": True, "latest_version": version}
 
 
 def _mirror_release(fetch, deadline):
     """The existing official static site mirrors the exact published ZIP."""
-    metadata = json.loads(fetch(OFFICIAL_MIRROR + "release.json", 4096, deadline))
+    try:
+        metadata = json.loads(fetch(OFFICIAL_MIRROR + "release.json", 4096, deadline))
+    except ValueError as error:
+        raise UpdateError("INVALID_RELEASE", "官网备用版本清单无效。") from error
     if not isinstance(metadata, dict):
         raise UpdateError("INVALID_RELEASE", "官网备用版本清单无效。")
     version = metadata.get("version")
@@ -128,7 +147,19 @@ def _discover(repository, name, fetch, primary_deadline, deadline):
     except UpdateError as error:
         if error.code != "DOWNLOAD_FAILED" or (repository, name) != (REPOSITORY, "sai-user-guide"):
             raise
-        return _mirror_release(fetch, deadline)
+        selected = error.details.get("latest_version")
+        fallback = {"stage": error.details["stage"], "code": error.details.get("failure_code", error.code)}
+        try:
+            mirrored = _mirror_release(fetch, deadline)
+        except UpdateError as mirror_error:
+            mirror_error.details.update(latest_confirmed=selected is not None, latest_version=selected,
+                                        fallback=fallback)
+            raise
+        if selected is not None and mirrored["version"] != selected:
+            raise UpdateError("VERSION_CONFLICT", "官网备用版本与本次正式版本不一致。",
+                              latest_confirmed=True, latest_version=selected, fallback=fallback) from error
+        return {**mirrored, "latest_confirmed": selected is not None, "latest_version": selected,
+                "fallback": fallback}
 
 
 def _archive(release, fetch, primary_deadline, deadline):
@@ -138,6 +169,7 @@ def _archive(release, fetch, primary_deadline, deadline):
         if (error.code != "DOWNLOAD_FAILED" or release["source"] != "github"
                 or release["release"] != f"https://github.com/{REPOSITORY}/releases/tag/sai-user-guide-v{release['version']}"):
             raise
+        release["fallback"] = {"stage": "archive", "code": error.details.get("failure_code", error.code)}
         mirrored = _mirror_release(fetch, deadline)
         if any(mirrored[key] != release[key] for key in ("name", "version", "sha256", "release")):
             raise UpdateError("VERSION_CONFLICT", "官网备用版本与本次正式版本不一致。")
@@ -201,11 +233,14 @@ def _current(store, require_index=False):
     if status.is_file() and not status.is_symlink():
         try:
             attempt = json.loads(status.read_text(encoding="utf-8"))
-            result["update"] = {key: attempt[key] for key in ("state", "checked_at", "code", "error", "source") if key in attempt}
+            result["update"] = {key: attempt[key] for key in
+                                ("state", "checked_at", "code", "error", "source", "fallback", "latest_version") if key in attempt}
+            # Older receipts made no claim about successfully checking latest.
+            result["update"]["latest_confirmed"] = attempt.get("latest_confirmed") is True
         except (OSError, ValueError, TypeError):
-            result["update"] = {"state": "unknown"}
+            result["update"] = {"state": "unknown", "latest_confirmed": False}
     else:
-        result["update"] = {"state": "unknown"}
+        result["update"] = {"state": "unknown", "latest_confirmed": False}
     return result
 
 
@@ -438,6 +473,7 @@ def update(store, *, name="sai-user-guide", repository=REPOSITORY, require_index
         descriptor = os.open(store / ".update.lock", os.O_CREAT | os.O_RDONLY | os.O_NOFOLLOW, 0o644)
         os.close(descriptor)
         previous = None
+        release = None
         try:
             previous = current_package(store, name, require_index)
             deadline = time.monotonic() + 180
@@ -493,6 +529,9 @@ def update(store, *, name="sai-user-guide", repository=REPOSITORY, require_index
                               "previous": previous["manifest"]["version"] if previous else None,
                               "updated": changed, "sha256": release["sha256"], "release": release["release"],
                               "source": release["source"],
+                              "latest_confirmed": release["latest_confirmed"],
+                              "latest_version": release["latest_version"],
+                              **({"fallback": release["fallback"]} if "fallback" in release else {}),
                               "checked_at": datetime.now(timezone.utc).isoformat()}
                     _json_atomic(store / "status.json", result)
                 except BaseException:
@@ -505,7 +544,12 @@ def update(store, *, name="sai-user-guide", repository=REPOSITORY, require_index
                 result.update(prune_versions(store, version, previous["manifest"]["version"] if previous else None))
                 return result
         except (ExportError, OSError, ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile, NotImplementedError) as error:
-            result = {"ok": False, "state": "failed", "code": getattr(error, "code", "INVALID_PACKAGE"),
+            discovered = release if release is not None else getattr(error, "details", {})
+            latest = discovered.get("latest_version")
+            result = {"ok": False, "state": "failed", "latest_confirmed": latest is not None,
+                      "latest_version": latest,
+                      **({"fallback": discovered["fallback"]} if "fallback" in discovered else {}),
+                      "code": getattr(error, "code", "INVALID_PACKAGE"),
                       "error": str(error), "checked_at": datetime.now(timezone.utc).isoformat(),
                       "version": previous["manifest"]["version"] if previous else None}
             try:
@@ -519,12 +563,13 @@ def update(store, *, name="sai-user-guide", repository=REPOSITORY, require_index
             raise UpdateError("INVALID_PACKAGE", "更新未完成，已有版本保留。") from error
 
 
-def install_user(store, *, agent, dry_run=False, archive_existing=False, expected_plan_sha256=None):
+def install_user(store, *, agent, dry_run=False, archive_existing=False, expected_plan_sha256=None,
+                 expected_version=None):
     if os.geteuid() == 0 or os.getuid() != os.geteuid():
         raise UpdateError("IDENTITY_UNAVAILABLE", "请使用本人登录账号安装。")
     with reading(store):
         return _install_user(store, agent=agent, dry_run=dry_run, archive_existing=archive_existing,
-                             expected_plan_sha256=expected_plan_sha256)
+                             expected_plan_sha256=expected_plan_sha256, expected_version=expected_version)
 
 
 def _legacy_copies(paths, receipts):
@@ -561,11 +606,14 @@ def _legacy_copies(paths, receipts):
     return tuple(managed), tuple(unmanaged)
 
 
-def _install_user(store, *, agent, dry_run=False, archive_existing=False, expected_plan_sha256=None):
+def _install_user(store, *, agent, dry_run=False, archive_existing=False, expected_plan_sha256=None,
+                  expected_version=None):
     if agent not in {"codex", "opencode", "claude"}:
         raise UpdateError("INSTALL_FAILED", "请选择支持的命令行 Agent。")
-    if archive_existing != (expected_plan_sha256 is not None) or expected_plan_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", expected_plan_sha256):
-        raise UpdateError("PLAN_CHANGED", "请刷新后确认保留原副本并更新。")
+    if (archive_existing and expected_plan_sha256 is None
+            or expected_plan_sha256 is not None and (not isinstance(expected_plan_sha256, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", expected_plan_sha256))):
+        raise UpdateError("PLAN_CHANGED", "请刷新后确认安装计划。")
     try:
         home = Path(pwd.getpwuid(os.geteuid()).pw_dir).resolve(strict=True)
         if not home.is_absolute() or home.stat().st_uid != os.geteuid():
@@ -581,6 +629,9 @@ def _install_user(store, *, agent, dry_run=False, archive_existing=False, expect
             raise ExportError("No installed release")
     except (ExportError, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         raise UpdateError("SOURCE_UNAVAILABLE", "平台指引暂时不可用，请稍后重试。", destination=str(destination)) from error
+    if expected_version is not None and (not isinstance(expected_version, str)
+            or not VERSION.fullmatch(expected_version) or source["manifest"]["version"] != expected_version):
+        raise UpdateError("PLAN_CHANGED", "平台指引版本已变化，请刷新后确认。", destination=str(destination))
     try:
         lock_root = canonical_directory(home / ".local/state/sai-skills")
         record_path = lock_root / "installed.json"
@@ -609,7 +660,7 @@ def _install_user(store, *, agent, dry_run=False, archive_existing=False, expect
             if unmanaged and (preview or not archive_existing):
                 plan = install(Path(source["path"]), destination, dry_run=True, **options)
                 raise UpdateError("UNMANAGED_EXISTING", "已有未受管理的同名技能。", destination=str(unmanaged[0]),
-                                  recovery="archive-and-install", plan_sha256=plan["plan_sha256"])
+                                  recovery="archive-and-install", version=plan["version"], plan_sha256=plan["plan_sha256"])
             if archive_existing and not unmanaged:
                 plan = install(Path(source["path"]), destination, dry_run=True, **options)
                 if not plan["already_current"]:
@@ -646,6 +697,8 @@ def _install_user(store, *, agent, dry_run=False, archive_existing=False, expect
         raise
     except InstallPlanChanged as error:
         raise UpdateError("PLAN_CHANGED", "旧指引或平台版本已变化，请刷新后确认。") from error
+    except InstallOlderRelease as error:
+        raise UpdateError("OLDER_RELEASE", str(error), destination=str(destination / "sai-user-guide")) from error
     except ExportError as error:
         raise UpdateError("LOCAL_MODIFIED", "已有本地修改，请保留后再安装。", destination=str(destination / "sai-user-guide")) from error
     except (OSError, ValueError, KeyError) as error:
