@@ -58,14 +58,40 @@ class SkillPackageTests(unittest.TestCase):
         unrelated = self.dest / "my-work"
         unrelated.mkdir(parents=True)
         (unrelated / "notes.md").write_text("Keep me")
+        initial = install(self.source, self.dest, dry_run=True)
+        self.assertEqual((initial["action"], initial["existing_version"]), ("install", None))
         install(self.source, self.dest)
         old = snapshot(self.dest / "example-guide")
         self.upgrade()
+        preview = install(self.source, self.dest, backup=self.backup, dry_run=True)
+        self.assertEqual((preview["action"], preview["existing_version"], preview["version"]),
+                         ("update", "1.0.0", "1.1.0"))
+        self.assertEqual(snapshot(self.dest / "example-guide"), old)
         result = install(self.source, self.dest, backup=self.backup)
+        self.assertEqual((result["action"], result["existing_version"]), ("update", "1.0.0"))
         self.assertEqual(snapshot(Path(result["backup"]) / "example-guide"), old)
         self.assertEqual(check(self.dest / "example-guide"), check(self.source))
         self.assertEqual((unrelated / "notes.md").read_text(), "Keep me")
-        self.assertTrue(install(self.source, self.dest)["already_current"])
+        current = install(self.source, self.dest)
+        self.assertTrue(current["already_current"])
+        self.assertEqual((current["action"], current["existing_version"]), ("current", "1.1.0"))
+
+    def test_verified_legacy_version_identifies_update_without_a_canonical_copy(self):
+        legacy = self.root / "legacy/skills"
+        install(self.source, legacy)
+        self.upgrade()
+        preview = install(self.source, self.dest, backup=self.backup, dry_run=True,
+                          retire_managed=(legacy / "example-guide",))
+        self.assertEqual((preview["action"], preview["existing_version"]), ("update", "1.0.0"))
+        self.assertFalse(self.dest.exists())
+        self.assertEqual(check(legacy / "example-guide")["version"], "1.0.0")
+
+        install(self.source, self.dest)
+        # The target already matches this release, but the old discovery copy
+        # still needs retirement and determines the actual pending update.
+        preview = install(self.source, self.dest, backup=self.backup, dry_run=True,
+                          retire_managed=(legacy / "example-guide",))
+        self.assertEqual((preview["action"], preview["existing_version"]), ("update", "1.0.0"))
 
     def test_modified_install_requires_explicit_archival(self):
         install(self.source, self.dest)

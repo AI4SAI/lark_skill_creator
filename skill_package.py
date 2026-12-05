@@ -231,7 +231,12 @@ def install(source: Path, destination: Path, *, backup: Path | None = None,
         backup = canonical_directory(backup)
         if any(backup.is_relative_to(p) or p.is_relative_to(backup) for p in (destination, source, *managed)):
             raise ExportError("备份必须位于来源和 Skill 发现目录之外。")
+    replaced_versions = {originals[path]["version"] for path in existing if path in originals}
+    existing_version = (next(iter(replaced_versions)) if len(replaced_versions) == 1
+                        else None if existing else originals.get(target, {}).get("version"))
+    action = "current" if unchanged and not existing else "update" if existing else "install"
     plan = {"name": name, "version": manifest["version"], "destination": str(target),
+            "existing_version": existing_version, "action": action,
             "replace": [p.name for p in existing], "already_current": unchanged and not existing,
             "dry_run": dry_run, "retire_from": [str(path) for path in managed if path in existing]}
     if unmanaged or expected_plan_sha256 is not None:

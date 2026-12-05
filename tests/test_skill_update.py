@@ -115,6 +115,7 @@ class SkillUpdateTests(unittest.TestCase):
     def test_official_mirror_is_transport_only_and_keeps_release_identity(self):
         before = self.refresh()
         self.assertEqual(before["source"], "github")
+        self.assertTrue(before["latest_confirmed"])
         self.assertFalse(any(url.startswith(skill_update.OFFICIAL_MIRROR) for url in self.calls))
         self.publish("1.1.0", "Mirrored release")
         deadlines = {}
@@ -125,6 +126,8 @@ class SkillUpdateTests(unittest.TestCase):
 
         result = update(self.store, require_index=True, fetch=fetch)
         self.assertEqual(result["source"], "sai")
+        self.assertFalse(result["latest_confirmed"])
+        self.assertEqual(result["fallback"], {"stage": "release", "code": "DOWNLOAD_FAILED"})
         self.assertEqual(result["release"], "https://github.com/AI4SAI/lark_skill_creator/releases/tag/sai-user-guide-v1.1.0")
         self.assertEqual(result["sha256"], self.digest)
         self.assertGreater(deadlines[skill_update.OFFICIAL_MIRROR + "release.json"]
@@ -132,6 +135,54 @@ class SkillUpdateTests(unittest.TestCase):
         receipt = json.loads((Path(result["path"]).parent / "release.json").read_text())
         self.assertNotIn("source", receipt)
         self.assertEqual(current(self.store)["update"]["source"], "sai")
+        self.assertFalse(current(self.store)["update"]["latest_confirmed"])
+
+    def test_old_mirror_is_available_but_cannot_confirm_the_latest_release(self):
+        before = self.refresh()
+        result = update(self.store, require_index=True, fetch=self.mirror_fetch)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["state"], "current")
+        self.assertFalse(result["updated"])
+        self.assertFalse(result["latest_confirmed"])
+        self.assertEqual(current(self.store)["update"]["fallback"], result["fallback"])
+        self.assertEqual(self.installed()["path"], before["path"])
+        self.publish("1.1.0", "Later official release")
+        recovered = self.refresh()
+        self.assertTrue(recovered["latest_confirmed"])
+        self.assertNotIn("fallback", current(self.store)["update"])
+        self.assertEqual(self.installed()["version"], "1.1.0")
+
+    def test_checksum_failure_does_not_forget_the_known_latest_version(self):
+        old = self.refresh()
+        before = snapshot(Path(old["path"]))
+        self.publish("1.1.0", "Later official release")
+
+        def fetch(url, limit, deadline):
+            if url.endswith(".sha256"):
+                raise UpdateError("DOWNLOAD_FAILED", "Secret-bearing upstream detail must not be saved",
+                                  failure_code="HTTP_503")
+            if url == skill_update.OFFICIAL_MIRROR + "release.json":
+                return json.dumps({"name": "sai-user-guide", "version": "1.0.0", "sha256": old["sha256"],
+                    "release": old["release"], "archive": "sai-user-guide-v1.0.0.zip"}).encode()
+            return self.fetch(url, limit, deadline)
+
+        with self.assertRaises(UpdateError) as error:
+            update(self.store, require_index=True, fetch=fetch)
+        self.assertEqual(error.exception.code, "VERSION_CONFLICT")
+        self.assert_old(before)
+
+        def corrected(url, limit, deadline):
+            if url.endswith(".sha256"):
+                raise UpdateError("DOWNLOAD_FAILED", "Private proxy diagnostics", failure_code="HTTP_503")
+            if url.startswith(skill_update.OFFICIAL_MIRROR):
+                return self.mirror_fetch(url, limit, deadline)
+            return self.fetch(url, limit, deadline)
+
+        result = update(self.store, require_index=True, fetch=corrected)
+        self.assertEqual(result["version"], "1.1.0")
+        self.assertTrue(result["latest_confirmed"])
+        self.assertEqual(result["fallback"], {"stage": "checksum", "code": "HTTP_503"})
+        self.assertNotIn("Private", (self.store / "status.json").read_text())
 
     def test_archive_transport_fallback_requires_same_selected_version(self):
         self.refresh()
@@ -144,7 +195,10 @@ class SkillUpdateTests(unittest.TestCase):
                 raise UpdateError("DOWNLOAD_FAILED", "Primary ZIP offline")
             return self.fetch(url, limit, deadline)
 
-        self.assertEqual(update(self.store, require_index=True, fetch=fetch)["source"], "sai")
+        result = update(self.store, require_index=True, fetch=fetch)
+        self.assertEqual(result["source"], "sai")
+        self.assertTrue(result["latest_confirmed"])
+        self.assertEqual(result["fallback"], {"stage": "archive", "code": "DOWNLOAD_FAILED"})
         self.publish("1.2.0", "Next release")
         original = self.mirror_fetch
 
@@ -262,6 +316,8 @@ class SkillUpdateTests(unittest.TestCase):
             with patch.object(skill_update.urllib.request, "build_opener", return_value=LoopbackTransport()):
                 result = update(self.store, require_index=True)
             self.assertEqual(result["source"], "sai")
+            self.assertFalse(result["latest_confirmed"])
+            self.assertEqual(result["fallback"], {"stage": "release", "code": "HTTP_503"})
             self.assertEqual(self.installed()["version"], "1.0.0")
             self.assertEqual(requests, [("HEAD", "/AI4SAI/lark_skill_creator/releases/latest"),
                                         ("GET", "/docs/skills/release.json"), ("GET", "/docs/skills/sai-user-guide-v1.0.0.zip")])
@@ -271,6 +327,7 @@ class SkillUpdateTests(unittest.TestCase):
                 with self.assertRaises(UpdateError) as error:
                     skill_update._fetch(skill_update.OFFICIAL_MIRROR + "release.json", 4096, started + 0.04)
             self.assertEqual(error.exception.code, "DOWNLOAD_FAILED")
+            self.assertEqual(error.exception.details["failure_code"], "TIMEOUT")
             self.assertLess(time.monotonic() - started, 0.3)
         finally:
             server.shutdown(); server.server_close(); thread.join(timeout=5)
