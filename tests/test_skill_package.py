@@ -93,6 +93,21 @@ class SkillPackageTests(unittest.TestCase):
                           retire_managed=(legacy / "example-guide",))
         self.assertEqual((preview["action"], preview["existing_version"]), ("update", "1.0.0"))
 
+    def test_plain_install_also_refuses_a_verified_newer_copy(self):
+        old_source = self.root / "old/example-guide"
+        old_source.parent.mkdir()
+        import shutil
+        shutil.copytree(self.source, old_source)
+        self.upgrade()
+        install(self.source, self.dest)
+        before = snapshot(self.dest)
+        for preview in (True, False):
+            with self.assertRaises(ExportError) as error:
+                install(old_source, self.dest, backup=self.backup, dry_run=preview, archive_existing=True)
+            self.assertEqual(error.exception.code, "OLDER_RELEASE")
+            self.assertEqual(snapshot(self.dest), before)
+            self.assertFalse(self.backup.exists())
+
     def test_modified_install_requires_explicit_archival(self):
         install(self.source, self.dest)
         local = self.dest / "example-guide/references/use.md"

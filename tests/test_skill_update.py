@@ -170,6 +170,27 @@ class SkillUpdateTests(unittest.TestCase):
             update(self.store, require_index=True, fetch=fetch)
         self.assertEqual(error.exception.code, "VERSION_CONFLICT")
         self.assert_old(before)
+        failed = json.loads((self.store / "status.json").read_text())
+        self.assertTrue(failed["latest_confirmed"])
+        self.assertEqual((failed["version"], failed["latest_version"]), ("1.0.0", "1.1.0"))
+        self.assertEqual(current(self.store)["update"]["latest_version"], "1.1.0")
+
+        for fault, code in (("checksum", "CHECKSUM_MISMATCH"), ("mirror", "INVALID_RELEASE")):
+            def malformed(url, limit, deadline):
+                if fault == "checksum" and url.endswith(".sha256"):
+                    return b"\xff"
+                if fault == "mirror" and url == skill_update.OFFICIAL_MIRROR + "release.json":
+                    return b"{"
+                return fetch(url, limit, deadline)
+
+            with self.subTest(fault=fault):
+                with self.assertRaises(UpdateError) as error:
+                    update(self.store, require_index=True, fetch=malformed)
+                self.assertEqual(error.exception.code, code)
+                self.assert_old(before)
+                failed = json.loads((self.store / "status.json").read_text())
+                self.assertTrue(failed["latest_confirmed"])
+                self.assertEqual((failed["version"], failed["latest_version"]), ("1.0.0", "1.1.0"))
 
         def corrected(url, limit, deadline):
             if url.endswith(".sha256"):
@@ -515,6 +536,49 @@ class SkillUpdateTests(unittest.TestCase):
                 child.wait(timeout=5)
             child.stdin.close(); child.stdout.close(); child.stderr.close()
         self.assertFalse(self.refresh()["updated"])
+
+    @unittest.skipIf(os.geteuid() == 0, "User install intentionally refuses root")
+    def test_user_install_refuses_lower_store_than_canonical_or_legacy_copy(self):
+        self.refresh()
+        self.publish("1.1.0", "Newer personal guide")
+        destination = self.home / ".agents/skills"
+        install(self.source, destination)
+        canonical = destination / "sai-user-guide"
+        before = snapshot(canonical)
+        account = types.SimpleNamespace(pw_dir=str(self.home))
+        legacy = self.home / ".codex/skills/sai-user-guide"
+        with patch.object(skill_update.pwd, "getpwuid", return_value=account):
+            for location in (canonical, legacy):
+                if location == legacy:
+                    legacy.parent.mkdir(parents=True)
+                    canonical.rename(legacy)
+                for preview in (True, False):
+                    with self.assertRaises(UpdateError) as error:
+                        install_user(self.store, agent="codex", dry_run=preview)
+                    self.assertEqual(error.exception.code, "OLDER_RELEASE")
+                    self.assertEqual(snapshot(location), before)
+                    self.assertFalse((self.home / ".local/share/sai-skill-backups").exists())
+            self.assertEqual(self.installed()["version"], "1.0.0")
+
+    @unittest.skipIf(os.geteuid() == 0, "User install intentionally refuses root")
+    def test_user_confirmed_version_is_checked_before_any_personal_write(self):
+        self.refresh()
+        account = types.SimpleNamespace(pw_dir=str(self.home))
+        with patch.object(skill_update.pwd, "getpwuid", return_value=account):
+            install_user(self.store, agent="codex")
+            self.publish("1.1.0", "First preview target")
+            self.refresh()
+            plan = install_user(self.store, agent="codex", dry_run=True)
+            before = snapshot(self.home)
+            self.publish("1.2.0", "Different release before confirmation")
+            self.refresh()
+            with self.assertRaises(UpdateError) as error:
+                install_user(self.store, agent="codex", expected_version=plan["version"])
+            self.assertEqual(error.exception.code, "PLAN_CHANGED")
+            self.assertEqual(snapshot(self.home), before)
+            installed = install_user(self.store, agent="codex", expected_version="1.2.0")
+            self.assertEqual((installed["state"], installed["version"]), ("installed", "1.2.0"))
+            self.assertTrue(install_user(self.store, agent="codex")["already_current"])
 
     @unittest.skipIf(os.geteuid() == 0, "User install intentionally refuses root")
     def test_user_copy_uses_nss_home_preserves_edits_and_previous_inodes(self):

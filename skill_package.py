@@ -28,6 +28,18 @@ class InstallPlanChanged(ExportError):
     code = "PLAN_CHANGED"
 
 
+class InstallOlderRelease(ExportError):
+    code = "OLDER_RELEASE"
+
+
+def _version_order(version):
+    """Order the numeric versions and optional prereleases accepted by check()."""
+    core, _, prerelease = version.partition("-")
+    parts = tuple((0, int(value)) if value.isdecimal() else (1, value)
+                  for value in prerelease.split(".")) if prerelease else ()
+    return tuple(map(int, core.split("."))), not bool(prerelease), parts
+
+
 def snapshot(root: Path) -> dict[str, str]:
     files = inventory(root)
     manifest = root / "manifest.json"
@@ -225,6 +237,9 @@ def install(source: Path, destination: Path, *, backup: Path | None = None,
         elif not archive_existing:
             raise ExportError("停用旧 Skill 须显式使用 --archive-existing 并保留备份。")
         existing[path] = files
+    if any(_version_order(previous["version"]) > _version_order(manifest["version"])
+           for previous in originals.values()):
+        raise InstallOlderRelease("已有个人副本的版本较新，未降级，原内容保留。")
     if existing and backup is None:
         raise ExportError("更新或停用已有 Skill 时必须指定 --backup-dir。")
     if backup is not None:
@@ -414,6 +429,7 @@ def main() -> int:
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--archive-existing", action="store_true")
     p.add_argument("--expect-plan-sha256")
+    p.add_argument("--expect-version", help="仅安装预览时确认的供包版本")
     p = commands.add_parser("runtime", help="生成仅使用 Python 标准库的安装工具")
     p.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -429,7 +445,8 @@ def main() -> int:
             from skill_update import install_user
             result = install_user(args.store, agent=args.agent, dry_run=args.dry_run,
                                   archive_existing=args.archive_existing,
-                                  expected_plan_sha256=args.expect_plan_sha256)
+                                  expected_plan_sha256=args.expect_plan_sha256,
+                                  expected_version=args.expect_version)
         elif args.command == "current":
             from skill_update import current, current_hold
             if args.hold:
