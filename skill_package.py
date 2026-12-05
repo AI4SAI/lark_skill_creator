@@ -254,15 +254,14 @@ def install(source: Path, destination: Path, *, backup: Path | None = None,
             "existing_version": existing_version, "action": action,
             "replace": [p.name for p in existing], "already_current": unchanged and not existing,
             "dry_run": dry_run, "retire_from": [str(path) for path in managed if path in existing]}
-    if unmanaged or expected_plan_sha256 is not None:
-        plan["plan_sha256"] = hashlib.sha256(json.dumps({
-            "uid": os.geteuid(), "source": manifest, "destination": str(target),
-            "backup": str(backup), "existing": observed,
-        }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        if expected_plan_sha256 is not None and expected_plan_sha256 != plan["plan_sha256"]:
-            raise InstallPlanChanged("旧指引或平台版本已变化，请刷新后确认。")
-        if unmanaged and not dry_run and expected_plan_sha256 is None:
-            raise InstallPlanChanged("请先确认保留原副本并更新。")
+    plan["plan_sha256"] = hashlib.sha256(json.dumps({
+        "uid": os.geteuid(), "source": manifest, "destination": str(target),
+        "backup": str(backup), "existing": observed,
+    }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    if expected_plan_sha256 is not None and expected_plan_sha256 != plan["plan_sha256"]:
+        raise InstallPlanChanged("旧指引或平台版本已变化，请刷新后确认。")
+    if unmanaged and not dry_run and expected_plan_sha256 is None:
+        raise InstallPlanChanged("请先确认保留原副本并更新。")
     if dry_run or (unchanged and not existing):
         return plan
     destination.mkdir(parents=True, exist_ok=True)

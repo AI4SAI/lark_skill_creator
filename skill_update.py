@@ -610,8 +610,10 @@ def _install_user(store, *, agent, dry_run=False, archive_existing=False, expect
                   expected_version=None):
     if agent not in {"codex", "opencode", "claude"}:
         raise UpdateError("INSTALL_FAILED", "请选择支持的命令行 Agent。")
-    if archive_existing != (expected_plan_sha256 is not None) or expected_plan_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", expected_plan_sha256):
-        raise UpdateError("PLAN_CHANGED", "请刷新后确认保留原副本并更新。")
+    if (archive_existing and expected_plan_sha256 is None
+            or expected_plan_sha256 is not None and (not isinstance(expected_plan_sha256, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", expected_plan_sha256))):
+        raise UpdateError("PLAN_CHANGED", "请刷新后确认安装计划。")
     try:
         home = Path(pwd.getpwuid(os.geteuid()).pw_dir).resolve(strict=True)
         if not home.is_absolute() or home.stat().st_uid != os.geteuid():
@@ -658,7 +660,7 @@ def _install_user(store, *, agent, dry_run=False, archive_existing=False, expect
             if unmanaged and (preview or not archive_existing):
                 plan = install(Path(source["path"]), destination, dry_run=True, **options)
                 raise UpdateError("UNMANAGED_EXISTING", "已有未受管理的同名技能。", destination=str(unmanaged[0]),
-                                  recovery="archive-and-install", plan_sha256=plan["plan_sha256"])
+                                  recovery="archive-and-install", version=plan["version"], plan_sha256=plan["plan_sha256"])
             if archive_existing and not unmanaged:
                 plan = install(Path(source["path"]), destination, dry_run=True, **options)
                 if not plan["already_current"]:

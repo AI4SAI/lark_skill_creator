@@ -581,6 +581,59 @@ class SkillUpdateTests(unittest.TestCase):
             self.assertTrue(install_user(self.store, agent="codex")["already_current"])
 
     @unittest.skipIf(os.geteuid() == 0, "User install intentionally refuses root")
+    def test_user_confirmed_plan_rejects_changed_content_at_the_same_source_version(self):
+        self.refresh()
+        account = types.SimpleNamespace(pw_dir=str(self.home))
+        with patch.object(skill_update.pwd, "getpwuid", return_value=account):
+            install_user(self.store, agent="codex")
+            self.publish("1.1.0", "Previewed source content")
+            self.refresh()
+            plan = install_user(self.store, agent="codex", dry_run=True)
+            digest = plan["plan_sha256"]
+            before = snapshot(self.home)
+            self.publish("1.1.0", "Different content under the same version")
+            replacement = self.root / "replacement-store"
+            update(replacement, require_index=True, fetch=self.fetch)
+            self.store.rename(self.root / "previous-store")
+            replacement.rename(self.store)
+            with self.assertRaises(UpdateError) as error:
+                install_user(self.store, agent="codex", expected_version=plan["version"],
+                             expected_plan_sha256=digest)
+            self.assertEqual(error.exception.code, "PLAN_CHANGED")
+            self.assertEqual(snapshot(self.home), before)
+            refreshed = install_user(self.store, agent="codex", dry_run=True)
+            self.assertEqual(refreshed["version"], plan["version"])
+            self.assertNotEqual(refreshed["plan_sha256"], digest)
+            installed = install_user(self.store, agent="codex", expected_plan_sha256=refreshed["plan_sha256"])
+            self.assertEqual(installed["state"], "installed")
+            self.assertEqual((Path(installed["destination"]) / "references/handbook/manual.md").read_text(),
+                             "Different content under the same version")
+
+    @unittest.skipIf(os.geteuid() == 0, "User install intentionally refuses root")
+    def test_user_confirmed_plan_rejects_personal_copy_updated_by_another_client(self):
+        self.refresh()
+        account = types.SimpleNamespace(pw_dir=str(self.home))
+        with patch.object(skill_update.pwd, "getpwuid", return_value=account):
+            install_user(self.store, agent="codex")
+            self.publish("1.1.0", "New source content")
+            self.refresh()
+            plan = install_user(self.store, agent="codex", dry_run=True)
+            digest = plan["plan_sha256"]
+            installed = install_user(self.store, agent="opencode")
+            before = snapshot(self.home)
+            with self.assertRaises(UpdateError) as error:
+                install_user(self.store, agent="codex", expected_version=plan["version"],
+                             expected_plan_sha256=digest)
+            self.assertEqual(error.exception.code, "PLAN_CHANGED")
+            self.assertEqual(snapshot(self.home), before)
+            self.assertTrue(Path(installed["backup"]).exists())
+            refreshed = install_user(self.store, agent="codex", dry_run=True)
+            self.assertEqual(refreshed["state"], "current")
+            self.assertNotEqual(refreshed["plan_sha256"], digest)
+            self.assertTrue(install_user(self.store, agent="codex",
+                                       expected_plan_sha256=refreshed["plan_sha256"])["already_current"])
+
+    @unittest.skipIf(os.geteuid() == 0, "User install intentionally refuses root")
     def test_user_copy_uses_nss_home_preserves_edits_and_previous_inodes(self):
         self.refresh()
         account = types.SimpleNamespace(pw_dir=str(self.home))
