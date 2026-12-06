@@ -510,6 +510,9 @@ def update(store, *, name="sai-user-guide", repository=REPOSITORY, require_index
                     })
                     staging.chmod(0o755)
                     staging.rename(target)
+            # The official site's manifest also confirms the release once its
+            # package passes verification, including a matching verified copy.
+            release.update(latest_confirmed=True, latest_version=version)
             with _locked(store):
                 # Detect changes made while the writer downloaded separately.
                 if previous and check(Path(previous["path"])) != previous["manifest"]:
